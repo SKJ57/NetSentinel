@@ -209,6 +209,33 @@ def get_traffic_live(request: Request):
     }
 
 
+# ── ML Model Info ─────────────────────────────────────────────────────────────
+
+@router.get("/ml/info")
+def get_ml_info(request: Request):
+    """Return metadata about loaded ML models and detection breakdown."""
+    p = _pipeline(request)
+    engine = p.detection_engine
+
+    # Attack label distribution from current events
+    label_dist = {}
+    for ev in p.events:
+        if ev.ml_label:
+            label_dist[ev.ml_label] = label_dist.get(ev.ml_label, 0) + 1
+
+    model_info = {}
+    if hasattr(engine, "anomaly_detector") and hasattr(engine.anomaly_detector, "model_info"):
+        model_info = engine.anomaly_detector.model_info()
+
+    return {
+        "model_info": model_info,
+        "ml_events_total": sum(1 for e in p.events if e.detection_source.value == "ML_ANOMALY"),
+        "ml_classified": sum(1 for e in p.events if e.ml_label is not None),
+        "attack_label_distribution": label_dist,
+    }
+
+
+
 # ── Export ────────────────────────────────────────────────────────────────────
 
 @router.get("/capture/export/pcap")

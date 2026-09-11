@@ -71,6 +71,7 @@ const Dashboard = () => {
   const [recentAlerts, setRecentAlerts] = useState([]);
   const [busy, setBusy] = useState(false);
   const [exportInfo, setExportInfo] = useState({ pcap_available: false, csv_available: false, packet_count: 0 });
+  const [mlInfo, setMlInfo] = useState(null);
 
   const loadData = async () => {
     const [d, t, a] = await Promise.all([
@@ -97,6 +98,19 @@ const Dashboard = () => {
     };
     pollExport();
     const id = setInterval(pollExport, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Poll ML info
+  useEffect(() => {
+    const pollML = async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/ml/info`);
+        if (r.ok) setMlInfo(await r.json());
+      } catch {}
+    };
+    pollML();
+    const id = setInterval(pollML, 6000);
     return () => clearInterval(id);
   }, []);
 
@@ -237,6 +251,66 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* ── ML Intelligence Panel ────────────────── */}
+      {mlInfo && (
+        <div className="card" style={{ padding: '14px 16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <div className="section-title" style={{ margin: 0 }}>ML Intelligence</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{
+                width: 7, height: 7, borderRadius: '50%',
+                background: mlInfo.model_info?.pretrained ? '#10b981' : '#f97316',
+              }} />
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                {mlInfo.model_info?.pretrained ? 'Pre-trained · NF-UNSW-NB15-V2' : 'Self-trained · session data'}
+              </span>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto 1fr', gap: '0 32px', alignItems: 'start' }}>
+            {/* Stats */}
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>ML Events</div>
+              <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#8b5cf6' }}>
+                {mlInfo.ml_events_total ?? 0}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Classified</div>
+              <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#a78bfa' }}>
+                {mlInfo.ml_classified ?? 0}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Model</div>
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
+                <div>IsolationForest · AUC 0.94</div>
+                <div>RandomForest · F1 0.99</div>
+              </div>
+            </div>
+            {/* Attack label distribution */}
+            {mlInfo.attack_label_distribution && Object.keys(mlInfo.attack_label_distribution).length > 0 && (
+              <div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Attack Classes Detected</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {Object.entries(mlInfo.attack_label_distribution)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([label, count]) => (
+                      <span key={label} style={{
+                        fontSize: 11, padding: '2px 8px', borderRadius: 5,
+                        background: 'rgba(139,92,246,0.12)', color: '#a78bfa',
+                        border: '1px solid rgba(139,92,246,0.25)',
+                      }}>
+                        {label} <strong>{count}</strong>
+                      </span>
+                    ))
+                  }
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Tables Row ────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>

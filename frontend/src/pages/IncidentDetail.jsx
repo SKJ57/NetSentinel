@@ -11,12 +11,20 @@ const IncidentDetail = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState(null);
 
+  const [error, setError] = useState(null);
+
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const data = await fetchIncident(id);
-      setIncident(data);
-      if (data?.ai_summary) setAiAnalysis(data.ai_summary);
+      setError(null);
+      try {
+        const data = await fetchIncident(id);
+        setIncident(data);
+        if (data?.ai_summary) setAiAnalysis(data.ai_summary);
+        if (!data) setError('not_found');
+      } catch (e) {
+        setError('fetch_error');
+      }
       setLoading(false);
     };
     load();
@@ -31,8 +39,24 @@ const IncidentDetail = () => {
     setAnalyzing(false);
   };
 
-  if (loading) return <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>Loading investigation…</div>;
-  if (!incident) return <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>Incident not found.</div>;
+  if (loading) return (
+    <div style={{ padding: 64, textAlign: 'center', color: 'var(--text-muted)' }}>
+      <div style={{ fontSize: 13, marginBottom: 8 }}>Loading investigation...</div>
+    </div>
+  );
+
+  if (error || !incident) return (
+    <div style={{ padding: 64, textAlign: 'center', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+      <AlertTriangle style={{ width: 36, height: 36, opacity: 0.3 }} />
+      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)' }}>Incident not found</div>
+      <div style={{ fontSize: 12, maxWidth: 380, lineHeight: 1.6 }}>
+        <strong>{id}</strong> is not in the current session. Backend state resets on restart — run the demo again to generate new incidents.
+      </div>
+      <button className="btn btn-primary" onClick={() => navigate('/incidents')} style={{ marginTop: 8 }}>
+        Back to Incidents
+      </button>
+    </div>
+  );
 
   const riskColor = incident.risk_score > 80 ? '#ef4444' : incident.risk_score > 60 ? '#f97316' : '#eab308';
 
@@ -57,7 +81,7 @@ const IncidentDetail = () => {
             <h2 style={{ fontSize: 18, fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
               {incident.incident_id}
             </h2>
-            <span className={`badge badge-${incident.severity.toLowerCase()}`}>{incident.severity}</span>
+            <span className={`badge badge-${String(incident.severity).toLowerCase()}`}>{incident.severity}</span>
             <span className="badge" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
               {incident.status}
             </span>
@@ -162,9 +186,10 @@ const IncidentDetail = () => {
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Event Timeline</h3>
             <div style={{ position: 'relative', borderLeft: '2px solid var(--border-color)', marginLeft: 8, paddingBottom: 8 }}>
               {incident.events?.map((event, idx) => {
-                const dotColor = event.severity === 'CRITICAL' ? '#ef4444'
-                  : event.severity === 'HIGH' ? '#f97316'
-                  : event.severity === 'MEDIUM' ? '#eab308' : '#22c55e';
+                const sev = event.severity ? String(event.severity).toUpperCase() : 'UNKNOWN';
+                const dotColor = sev === 'CRITICAL' ? '#ef4444'
+                  : sev === 'HIGH' ? '#f97316'
+                  : sev === 'MEDIUM' ? '#eab308' : '#22c55e';
                 return (
                   <div key={idx} style={{ position: 'relative', paddingLeft: 20, marginBottom: idx < (incident.events.length - 1) ? 20 : 0 }}>
                     <div style={{
@@ -176,11 +201,11 @@ const IncidentDetail = () => {
                       <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', background: 'var(--bg-base)', padding: '1px 6px', borderRadius: 4 }}>
                         {new Date(event.timestamp).toLocaleTimeString()}
                       </span>
-                      <span className={`badge badge-${event.severity.toLowerCase()}`}>{event.severity}</span>
+                      <span className={`badge badge-${sev.toLowerCase()}`}>{sev}</span>
                       <span style={{ fontWeight: 600, fontSize: 13 }}>{event.detection}</span>
                     </div>
                     <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-                      {event.source_ip} <ArrowRight style={{ width: 10, height: 10 }} /> {event.destination_ip}
+                      {event.source_ip} <ArrowRight style={{ width: 10, height: 10 }} /> {event.destination_ip || '—'}
                     </div>
                     <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{event.description}</p>
                   </div>
@@ -233,7 +258,9 @@ const IncidentDetail = () => {
                     borderRadius: 6, padding: 10,
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 600, fontSize: 12 }}>{t.name || t}</span>
+                      <span style={{ fontWeight: 600, fontSize: 12 }}>
+                        {typeof t === 'string' ? t : (t.technique || t.name || JSON.stringify(t))}
+                      </span>
                       {t.id && <span className="mono" style={{ fontSize: 10, color: '#3b82f6' }}>{t.id}</span>}
                     </div>
                   </div>

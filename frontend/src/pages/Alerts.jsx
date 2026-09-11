@@ -104,6 +104,7 @@ const Alerts = () => {
                   <th>Source</th>
                   <th>Destination</th>
                   <th>Detection</th>
+                  <th>ML Label</th>
                   <th>Severity</th>
                   <th>Risk</th>
                   <th>MITRE</th>
@@ -123,6 +124,28 @@ const Alerts = () => {
                       <td className="mono">{a.source_ip}</td>
                       <td className="mono">{a.destination_ip || '—'}</td>
                       <td style={{ fontWeight: 500, fontSize: 12 }}>{a.detection}</td>
+                      <td>
+                        {a.ml_label ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{
+                              fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 5,
+                              background: 'rgba(139,92,246,0.15)', color: '#a78bfa',
+                              border: '1px solid rgba(139,92,246,0.3)', whiteSpace: 'nowrap',
+                            }}>
+                              {a.ml_label}
+                            </span>
+                            {a.ml_confidence != null && (
+                              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                                {Math.round(a.ml_confidence * 100)}%
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          a.detection_source === 'ML_ANOMALY'
+                            ? <span style={{ fontSize: 10, color: '#64748b' }}>anomaly</span>
+                            : <span style={{ color: 'var(--text-muted)' }}>—</span>
+                        )}
+                      </td>
                       <td><span className={`badge badge-${a.severity.toLowerCase()}`}>{a.severity}</span></td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -145,7 +168,7 @@ const Alerts = () => {
                     </tr>
                     {expandedRow === a.event_id && (
                       <tr style={{ background: 'rgba(0,0,0,0.15)' }}>
-                        <td colSpan="8" style={{ padding: 16 }}>
+                        <td colSpan="9" style={{ padding: 16 }}>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                             <div>
                               <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Description</div>
@@ -153,6 +176,13 @@ const Alerts = () => {
                               {a.mitre_technique && (
                                 <p style={{ fontSize: 12, marginTop: 8, color: 'var(--text-secondary)' }}>
                                   <span style={{ color: 'var(--text-muted)' }}>Technique:</span> {a.mitre_technique}
+                                </p>
+                              )}
+                              {a.ml_label && (
+                                <p style={{ fontSize: 12, marginTop: 6, color: 'var(--text-secondary)' }}>
+                                  <span style={{ color: 'var(--text-muted)' }}>ML Classification:</span>{' '}
+                                  <span style={{ color: '#a78bfa', fontWeight: 600 }}>{a.ml_label}</span>
+                                  {a.ml_confidence != null && ` (${Math.round(a.ml_confidence * 100)}% confidence)`}
                                 </p>
                               )}
                             </div>
@@ -173,6 +203,7 @@ const Alerts = () => {
                   </React.Fragment>
                 ))}
               </tbody>
+
             </table>
           )}
         </div>

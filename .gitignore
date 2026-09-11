@@ -49,3 +49,7 @@ logs/
 
 # Training data (too large for git)
 training/data/
+
+# Datasets (download separately via Kaggle)
+datasets/
+!datasets/.gitkeep

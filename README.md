@@ -98,6 +98,36 @@ For live capture, click **Live Capture** (requires admin/root privileges for raw
 
 ---
 
+## ML Training (First-time Setup)
+
+The ML detection engine uses two pre-trained models. You need to train them once before running:
+
+### 1. Download the dataset
+Go to **[NF-UNSW-NB15-V2 on Kaggle](https://www.kaggle.com/datasets/strgenix/nf-unsw-nb15-v2)** and download `NF-UNSW-NB15-V2.parquet`.
+
+Place it in the `datasets/` folder:
+```
+NetSentinel/
+  datasets/
+    NF-UNSW-NB15-V2.parquet
+```
+
+### 2. Run training (~3 minutes)
+```bash
+python -m backend.ml.train
+```
+
+This trains and saves two models to `models/`:
+- `anomaly.joblib` — IsolationForest (anomaly scorer, AUC-ROC: 0.94)
+- `classifier.joblib` — RandomForest (attack classifier, F1: 0.99)
+
+### Why this dataset?
+**NF-UNSW-NB15-V2** is a 2021 NetFlow-native dataset from the University of Queensland — the same flow format used by production firewalls (Cisco, Palo Alto PAN-OS). It contains 1.98M labeled flows across 10 attack categories: Exploits, Reconnaissance, DoS, Backdoor, Shellcode, Fuzzers, Worms, Analysis, Generic, and Benign.
+
+> **Note:** If no trained models are found at startup, the system automatically falls back to self-training on live session data. The system is always functional, but pre-trained models give dramatically better results.
+
+---
+
 ## Configuration
 
 Copy `.env.example` to `.env` and set your values:

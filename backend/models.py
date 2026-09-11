@@ -84,12 +84,16 @@ class NetworkFlow(BaseModel):
     duration: float = 0.0  # seconds
     packet_count: int = 0
     bytes_total: int = 0
-    bytes_sent: int = 0
-    bytes_received: int = 0
+    bytes_sent: int = 0        # src→dst bytes
+    bytes_received: int = 0   # dst→src bytes
+    in_pkts: int = 0           # src→dst packets
+    out_pkts: int = 0          # dst→src packets
     syn_count: int = 0
     ack_count: int = 0
     rst_count: int = 0
     fin_count: int = 0
+    psh_count: int = 0
+    urg_count: int = 0
     packets_per_second: float = 0.0
     bytes_per_second: float = 0.0
     unique_dst_ports: int = 0
@@ -97,6 +101,18 @@ class NetworkFlow(BaseModel):
     connection_success_ratio: float = 0.0
     dns_query_count: int = 0
     dns_failure_count: int = 0
+    # Packet size tracking
+    max_pkt_size: int = 0
+    min_pkt_size: int = 65535
+    # TTL tracking
+    min_ttl: int = 255
+    max_ttl: int = 0
+    # Packet size buckets (aligned to NF-UNSW-NB15-V2)
+    pkts_up_to_128: int = 0
+    pkts_128_to_256: int = 0
+    pkts_256_to_512: int = 0
+    pkts_512_to_1024: int = 0
+    pkts_1024_plus: int = 0
 
 
 class FlowFeatures(BaseModel):
@@ -126,6 +142,8 @@ class SecurityEvent(BaseModel):
     mitre_id: Optional[str] = None
     detection_source: DetectionSource = DetectionSource.RULE
     anomaly_score: Optional[float] = None
+    ml_label: Optional[str] = None        # e.g. "Exploits", "DoS", "Reconnaissance"
+    ml_confidence: Optional[float] = None  # classifier confidence 0-1
     risk_factors: List[Dict[str, Any]] = Field(default_factory=list)
     flow_ids: List[str] = Field(default_factory=list)
     raw_data: Optional[Dict[str, Any]] = None
